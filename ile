@@ -1,0 +1,139 @@
+curl -i http://127.0.0.1:10015
+nohup /usr/bin/python2 /root/ws.py 10015 > /dev/null 2>&1 &
+pkill -f ws.py
+fuser -k 10015/tcp
+netstat -tupln | grep 10015
+
+kill -9 717
+
+python2 ws.py &
+
+python2 --version
+
+python2 ws.py 10015
+
+curl -i http://127.0.0.1:10015 --output -
+
+nano /etc/systemd/system/ws-proxy.service
+Tempelkan konfigurasi berikut:
+
+Ini, TOML
+[Unit]
+Description=Python Proxy WebSocket
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root
+ExecStart=/usr/bin/python2 /root/ws.py 10015
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+
+.Aktifkan dan jalankan service-nya:
+    ```bash
+    # Matikan dulu proses ws.py yang sedang berjalan manual
+    pkill -f ws.py
+
+systemctl daemon-reload
+systemctl enable ws-proxy
+systemctl start ws-proxy
+
+Masalahnya sudah jelas: ada dua layanan (service) yang sedang berjalan dan berebut port 10015, yaitu ws-proxy.service dan ws.service.
+Inilah alasan mengapa meskipun Anda sudah melakukan kill, port tersebut langsung diambil kembali oleh salah satu dari layanan ini sebelum Anda sempat menjalankan script secara manual.
+Ikuti langkah-langkah ini untuk memperbaikinya:
+1. Hentikan dan Matikan Semua Layanan Proxy
+Anda harus mematikan layanan-layanan tersebut agar tidak berjalan otomatis:
+Bash
+systemctl stop ws-proxy
+systemctl stop ws
+systemctl disable ws-proxy
+systemctl disable ws
+
+2. Bersihkan Port 10015
+Setelah layanan dihentikan, pastikan port benar-benar kosong:
+Bash
+fuser -k 10015/tcp
+
+3. Pastikan File ws.py Sudah Menggunakan Nama Brand
+Sebelum menjalankan, pastikan sekali lagi variabel RESPONSE di dalam file ws.py sudah Anda ganti menjadi WONG NDEZO OFFICIAL. Cek dengan:
+Bash
+grep "RESPONSE =" ws.py
+
+4. Jalankan Secara Manual untuk Tes
+Sekarang, jalankan scriptnya:
+Bash
+python ws.py 10015 > /dev/null 2>&1 &
+
+5. Cek Hasilnya
+Buka jendela terminal baru, lalu ketik:
+Bash
+curl -i http://127.0.0.1:10015
+
+
+Mengapa ini terjadi?
+Sistem Anda memiliki konfigurasi Systemd yang sangat agresif. Ketika Anda mematikan proses secara manual dengan kill atau fuser, Systemd melihatnya sebagai "kegagalan" dan langsung menghidupkan kembali proses tersebut (menggunakan file lama) dalam hitungan milidetik.
+Dengan melakukan systemctl stop dan disable, Anda memberitahu sistem untuk berhenti menjalankan script lama tersebut secara otomatis.
+
+
+Cek respon 
+curl -i http://127.0.0.1:10015
+
+Untuk membuat branding Wong Ndezo Official Anda berjalan otomatis di latar belakang setiap kali VPS dinyalakan, Anda perlu mengaktifkan kembali layanan Systemd dengan konfigurasi yang benar.
+Berikut adalah langkah-langkah untuk merapikannya:
+1. Edit File Layanan (Service)
+Anda bisa menggunakan salah satu nama layanan yang sudah ada sebelumnya, misalnya ws.service. Buka file tersebut dengan editor:
+Bash
+nano /etc/systemd/system/ws.service
+
+2. Masukkan Konfigurasi Berikut
+Hapus semua isinya dan ganti dengan kode di bawah ini agar lebih rapi dan otomatis melakukan restart jika terjadi error:
+Ini, TOML
+[Unit]
+Description=Python Proxy Wong Ndezo Official
+After=network.target
+Before=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root
+# Pastikan path /root/ws.py sesuai dengan lokasi file Anda
+ExecStart=/usr/bin/python /root/ws.py 10015
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target
+
+3. Aktifkan dan Jalankan Layanan
+Setelah menyimpan file tersebut (Ctrl+O, Enter, lalu Ctrl+X), jalankan perintah berikut secara berurutan:
+Muat ulang konfigurasi:
+Bash
+systemctl daemon-reload
+
+
+Aktifkan agar jalan saat boot:
+Bash
+systemctl enable ws
+
+
+Mulai layanan sekarang:
+Bash
+systemctl start ws
+
+
+4. Cara Cek Statusnya
+Untuk memastikan layanan sudah berjalan rapi di latar belakang tanpa memenuhi layar terminal Anda, gunakan perintah:
+Cek Status: systemctl status ws (Pastikan tulisannya berwarna hijau/active).
+Cek Respon Branding:
+Bash
+curl -i http://127.0.0.1:10015
+
+
+Dengan cara ini, script proxy Anda akan berjalan secara "senyap" (invisible) di latar belakang. Anda bisa bebas keluar-masuk terminal atau menjalankan perintah lain seperti menu tanpa terganggu oleh log koneksi yang ramai. Jika VPS Anda restart, branding Wong Ndezo Official akan langsung aktif secara otomatis.
+
+
