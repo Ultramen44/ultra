@@ -1,0 +1,69 @@
+nano /root/ws.py
+python2 ws.py &
+1. Hentikan dan Matikan Semua Layanan Proxy
+Anda harus mematikan layanan-layanan tersebut agar tidak berjalan otomatis:
+
+systemctl stop ws-proxy
+systemctl stop ws
+systemctl disable ws-proxy
+systemctl disable ws
+
+2. Bersihkan Port 10015
+Setelah layanan dihentikan, pastikan port benar-benar kosong:
+
+fuser -k 10015/tcp
+
+3. Pastikan File ws.py Sudah Menggunakan Nama Brand
+Sebelum menjalankan, pastikan sekali lagi variabel RESPONSE di dalam file ws.py sudah Anda ganti menjadi WONG NDEZO OFFICIAL. Cek dengan:
+
+grep "RESPONSE =" ws.py
+
+4. Jalankan Secara Manual untuk Tes
+Sekarang, jalankan scriptnya:
+
+python ws.py 10015 > /dev/null 2>&1 &
+
+5. Cek Hasilnya
+Buka jendela terminal baru, lalu ketik:
+
+curl -i http://127.0.0.1:10015
+
+6. Edit File Layanan (Service)
+Anda bisa menggunakan salah satu nama layanan yang sudah ada sebelumnya, misalnya ws.service. Buka file tersebut dengan editor:
+
+nano /etc/systemd/system/ws.service
+
+7. Masukkan Konfigurasi Berikut
+Hapus semua isinya dan ganti dengan kode di bawah ini agar lebih rapi dan otomatis melakukan restart jika terjadi error:
+
+[Unit]
+Description=Python Proxy Wong Ndezo Official
+After=network.target
+Before=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root
+# Pastikan path /root/ws.py sesuai dengan lokasi file Anda
+ExecStart=/usr/bin/python /root/ws.py 10015
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target
+
+8. Aktifkan dan Jalankan Layanan
+Setelah menyimpan file tersebut (Ctrl+O, Enter, lalu Ctrl+X), jalankan perintah berikut secara berurutan:
+
+systemctl daemon-reload
+
+systemctl enable ws
+
+systemctl start ws
+
+9. Cara Cek Statusnya
+Untuk memastikan layanan sudah berjalan rapi di latar belakang tanpa memenuhi layar terminal Anda, gunakan perintah:
+Cek Status: systemctl status ws (Pastikan tulisannya berwarna hijau/active).
+
+curl -i http://127.0.0.1:10015
